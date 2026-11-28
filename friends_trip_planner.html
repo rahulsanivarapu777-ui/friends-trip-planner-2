@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Friends Trip Planner</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--text:#eef4ff;--muted:#9fb0c7;--accent:#65d6ad;--line:#29384d;--danger:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(150deg,#101d30,#09111e 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:22px 16px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:clamp(25px,5vw,38px);line-height:1.1;margin:0}.sub{color:var(--muted);margin:7px 0 0}.saved{color:var(--accent);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.card{background:rgba(18,29,46,.96);border:1px solid var(--line);border-radius:17px;padding:17px;min-width:0}.wide{grid-column:1/-1}
+h2{font-size:17px;margin:0 0 13px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}input,select,textarea{width:100%;background:#0b1525;border:1px solid #34455e;border-radius:10px;color:var(--text);padding:11px;font:inherit;min-width:0}textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #65d6ad66;border-color:var(--accent)}
+.budget{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.total{background:#0c1727;border:1px solid #315a50;border-radius:13px;padding:14px;margin-top:12px}.total strong{font-size:28px;color:var(--accent);display:block}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:600}
+button{border:0;border-radius:10px;padding:10px 13px;font:600 14px system-ui;cursor:pointer;background:var(--accent);color:#062017}
+button.secondary{background:#25364d;color:var(--text)}button.danger{background:#422832;color:#ffd9d9}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.day{display:grid;grid-template-columns:105px 1fr 38px;gap:8px;margin:8px 0}
+.small{font-size:12px;color:var(--muted)}.empty{color:var(--muted);font-size:13px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.fields,.budget{grid-template-columns:1fr}.day{grid-template-columns:1fr 38px}.day input:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>🧭 Friends Trip Planner</h1><p class="sub">Plan the route, stay, schedule and shared budget.</p></div>
+    <div class="saved" id="saveStatus">● Saved on this device</div>
+  </header>
+  <main class="grid">
+    <section class="card">
+      <h2>📍 Trip details</h2>
+      <div class="fields">
+        <div><label>Trip name</label><input data-k="tripName" placeholder="Our friends trip"></div>
+        <div><label>Destination</label><input data-k="destination" placeholder="e.g. Araku Valley"></div>
+        <div><label>Starting place</label><input data-k="origin" placeholder="Where are you starting?"></div>
+        <div><label>Number of people</label><input data-k="people" type="number" min="1" value="5"></div>
+        <div><label>Start date</label><input data-k="startDate" type="date"></div>
+        <div><label>End date</label><input data-k="endDate" type="date"></div>
+      </div>
+      <p class="small" id="duration">Add dates to calculate trip duration.</p>
+    </section>
+    <section class="card">
+      <h2>🚌 Travel & stay</h2>
+      <div class="fields">
+        <div><label>Transport</label><select data-k="transport"><option>Bus</option><option>Train</option><option>Car</option><option>Bike</option><option>Flight</option><option>Other</option></select></div>
+        <div><label>Stay type</label><select data-k="stayType"><option>Hotel</option><option>Resort</option><option>Homestay</option><option>Hostel</option><option>No overnight stay</option></select></div>
+        <div><label>Departure details</label><input data-k="departure" placeholder="Time, station, bus details"></div>
+        <div><label>Return details</label><input data-k="return" placeholder="Return date and time"></div>
+        <div style="grid-column:1/-1"><label>Stay name / address / booking notes</label><textarea data-k="stayNotes" placeholder="Property name, check-in/out, room details..."></textarea></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>💰 Group budget (₹)</h2>
+      <div class="budget">
+        <div><label>Travel</label><input data-k="travelCost" type="number" min="0" placeholder="0"></div>
+        <div><label>Stay</label><input data-k="stayCost" type="number" min="0" placeholder="0"></div>
+        <div><label>Food</label><input data-k="foodCost" type="number" min="0" placeholder="0"></div>
+        <div><label>Activities / tickets</label><input data-k="activityCost" type="number" min="0" placeholder="0"></div>
+        <div><label>Other</label><input data-k="otherCost" type="number" min="0" placeholder="0"></div>
+      </div>
+      <div class="total"><span class="small">Estimated total</span><strong id="grandTotal">₹0</strong><span id="perPerson" class="small">₹0 per person</span></div>
+    </section>
+    <section class="card">
+      <h2>🗓️ Day-by-day plan</h2>
+      <div id="days"></div>
+      <div class="actions"><button type="button" id="addDay">+ Add day</button></div>
+    </section>
+    <section class="card wide">
+      <h2>🧾 Shared expenses</h2>
+      <div class="fields">
+        <div><label>Expense name</label><input id="expenseName" placeholder="e.g. Lunch"></div>
+        <div><label>Amount (₹)</label><input id="expenseAmount" type="number" min="0" placeholder="0"></div>
+      </div>
+      <div class="actions"><button type="button" id="addExpense">Add expense</button></div>
+      <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Expense</th><th>Amount</th><th></th></tr></thead><tbody id="expenseRows"></tbody></table></div>
+      <p class="small" id="expenseSum">Actual expenses: ₹0</p>
+    </section>
+    <section class="card wide">
+      <h2>👥 Friends & notes</h2>
+      <label>Names of friends (one per line)</label><textarea data-k="friends" placeholder="Friend 1&#10;Friend 2&#10;Friend 3"></textarea>
+      <label style="margin-top:10px">Important notes / packing list</label><textarea data-k="notes" placeholder="Things to carry, reminders, emergency contacts..."></textarea>
+      <div class="actions">
+        <button type="button" id="export">Download backup</button>
+        <button type="button" class="secondary" id="print">Print / Save as PDF</button>
+        <button type="button" class="danger" id="reset">Clear this trip</button>
+      </div>
+      <p class="small">Your edits are saved automatically in this browser on this device. Download a backup before changing phones or browsers.</p>
+    </section>
+  </main>
+</div>
+<script>
+const KEY='friends-trip-planner-v1';
+const defaults={tripName:'Friends Trip',people:5,transport:'Bus',stayType:'Hotel',days:[{date:'',plan:'Travel and check in'},{date:'',plan:'Explore and activities'}],expenses:[]};
+let data={...defaults};
+try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old)data={...defaults,...old};}catch(e){}
+const fields=[...document.querySelectorAll('[data-k]')];
+fields.forEach(el=>{const k=el.dataset.k;if(data[k]!==undefined)el.value=data[k];});
+function persist(){fields.forEach(el=>data[el.dataset.k]=el.value);localStorage.setItem(KEY,JSON.stringify(data));document.getElementById('saveStatus').textContent='● Saved just now';update();}
+function money(n){return '₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:0});}
+function update(){
+ const keys=['travelCost','stayCost','foodCost','activityCost','otherCost'];
+ const total=keys.reduce((s,k)=>s+(Number(document.querySelector(`[data-k="${k}"]`).value)||0),0);
+ const people=Math.max(1,Number(document.querySelector('[data-k="people"]').value)||1);
+ document.getElementById('grandTotal').textContent=money(total);
+ document.getElementById('perPerson').textContent=money(total/people)+' per person ('+people+' people)';
+ const a=document.querySelector('[data-k="startDate"]').value,b=document.querySelector('[data-k="endDate"]').value;
+ const days=a&&b?Math.max(1,Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)+1):0;
+ document.getElementById('duration').textContent=days?days+' day(s) planned':'Add dates to calculate trip duration.';
+}
+fields.forEach(el=>el.addEventListener('input',persist));
+function renderDays(){
+ const root=document.getElementById('days');root.innerHTML='';
+ data.days.forEach((d,i)=>{
+  const row=document.createElement('div');row.className='day';
+  const date=document.createElement('input');date.type='date';date.value=d.date||'';date.setAttribute('aria-label','Day date');
+  const plan=document.createElement('input');plan.placeholder='Plans, places and timings';plan.value=d.plan||'';
+  const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='×';del.title='Remove day';
+  date.addEventListener('input',()=>{data.days[i].date=date.value;saveData()});
+  plan.addEventListener('input',()=>{data.days[i].plan=plan.value;saveData()});
+  del.addEventListener('click',()=>{data.days.splice(i,1);saveData();renderDays()});
+  row.append(date,plan,del);root.append(row);
+ });
+}
+function renderExpenses(){
+ const body=document.getElementById('expenseRows');body.innerHTML='';
+ let sum=0;
+ data.expenses.forEach((e,i)=>{sum+=Number(e.amount)||0;const tr=document.createElement('tr');
+  const n=document.createElement('td');n.textContent=e.name;
+  const a=document.createElement('td');a.textContent=money(e.amount);
+  const x=document.createElement('td');const btn=document.createElement('button');btn.className='danger';btn.textContent='Remove';btn.onclick=()=>{data.expenses.splice(i,1);saveData();renderExpenses()};x.append(btn);tr.append(n,a,x);body.append(tr);
+ });
+ document.getElementById('expenseSum').textContent='Actual expenses: '+money(sum);
+}
+function saveData(){fields.forEach(el=>data[el.dataset.k]=el.value);localStorage.setItem(KEY,JSON.stringify(data));document.getElementById('saveStatus').textContent='● Saved just now';update();}
+document.getElementById('addDay').onclick=()=>{data.days.push({date:'',plan:''});saveData();renderDays()};
+document.getElementById('addExpense').onclick=()=>{const name=document.getElementById('expenseName').value.trim();const amount=Number(document.getElementById('expenseAmount').value);if(!name||amount<0||!Number.isFinite(amount)){alert('Enter an expense name and amount.');return;}data.expenses.push({name,amount});document.getElementById('expenseName').value='';document.getElementById('expenseAmount').value='';saveData();renderExpenses()};
+document.getElementById('export').onclick=()=>{saveData();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='friends-trip-backup.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('print').onclick=()=>window.print();
+document.getElementById('reset').onclick=()=>{if(confirm('Clear all trip details saved in this browser?')){localStorage.removeItem(KEY);data={...defaults,days:[...defaults.days],expenses:[]};fields.forEach(el=>el.value=data[el.dataset.k]??'');renderDays();renderExpenses();saveData();}};
+renderDays();renderExpenses();update();
+</script>
+</body>
+</html>
